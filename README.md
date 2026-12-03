@@ -59,8 +59,11 @@ If the warning count is above zero, open `export-manifest.json` inside the ZIP t
 ## Security notes
 
 - The server listens on the loopback interface only, on a random port.
-- Every request from the page carries a random per-run token; requests without it get a `403`. This keeps other local pages from driving the exporter.
-- The cluster URL is validated as an HTTPS origin, and the download URL is checked to be HTTPS before the link is shown.
+- Every request from the page carries a random per-run token (compared in constant time); requests without it get a `403`. This keeps other local pages from driving the exporter.
+- Requests whose `Host` header isn't `127.0.0.1:<port>` / `localhost:<port>`, or whose `Origin` doesn't match, are rejected. This blocks DNS-rebinding attacks from reading the page token.
+- The page is served with a strict nonce-based Content-Security-Policy, `frame-ancestors 'none'`, `nosniff`, and `no-referrer`.
+- The cluster URL is validated as an HTTPS origin, TLS certificates are verified, and redirects from the cluster are refused so the API key can never be forwarded to another host. The download URL is checked to be HTTPS before the link is shown.
+- Account, rule, and cloud account IDs are validated, the export payload is rebuilt from an allowlist of known filter fields and options, and request/response sizes and socket timeouts are capped.
 - Your API key is held in memory for the lifetime of the process and forwarded only to the cluster you specified. It is not logged or saved.
 
 ## Files
